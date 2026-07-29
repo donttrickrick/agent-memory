@@ -27,8 +27,12 @@ import {
 } from "./audit-index.ts";
 
 const PORT = parseInt(process.argv[2] ?? "7777", 10);
+// 默认从当前工作目录推断项目根，这样可以在任何项目下运行 viewer
+// 覆盖优先级：环境变量 AUDIT_PROJECT_ROOT > 启动参数 --project <path> > cwd
+const argProjectRoot = process.argv.find((a, i) => process.argv[i - 1] === "--project");
 const PROJECT_ROOT = process.env.AUDIT_PROJECT_ROOT
-  ?? "/home/rick/{rick.yang}";
+  ?? argProjectRoot
+  ?? process.cwd();
 const AUDIT_DIR = join(PROJECT_ROOT, "tools", "agent-memory", "audit");
 const INDEX_PATH = join(PROJECT_ROOT, "tools", "agent-memory", "audit-index", "audit_index.db");
 
@@ -164,7 +168,9 @@ const server = createServer((req: IncomingMessage, res: ServerResponse) => {
 
 server.listen(PORT, () => {
   console.log(`\n🚀 Audit Log Viewer running at http://localhost:${PORT}\n`);
+  console.log(`   项目根:   ${PROJECT_ROOT}`);
   console.log(`   审计目录: ${AUDIT_DIR}`);
   console.log(`   索引路径: ${INDEX_PATH}`);
   console.log(`\n   浏览器打开 http://localhost:${PORT} 即可\n`);
+  console.log(`   小提示：默认从 cwd 推断项目根。可用 AUDIT_PROJECT_ROOT 或 --project <path> 覆盖。\n`);
 });

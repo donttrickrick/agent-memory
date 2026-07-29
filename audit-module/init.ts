@@ -221,6 +221,27 @@ export default function (pi: ExtensionAPI) {
 }
 
 /**
+ * 在项目级安装 audit-viewer 启动脚本
+ * 让用户可以在项目目录下直接跑 viewer（不需要手写复杂命令）
+ */
+function installViewerLauncher(projectRoot: string): string {
+  const binDir = join(projectRoot, "tools", "agent-memory", "bin");
+  if (!existsSync(binDir)) mkdirSync(binDir, { recursive: true });
+
+  const launcherPath = join(binDir, "audit-viewer.sh");
+  const launcherContent = `#!/usr/bin/env bash
+# audit-viewer launcher - 在项目目录下直接运行
+# 默认用 cwd 作为项目根，自动读 ./tools/agent-memory/audit-index/audit_index.db
+set -e
+PORT="\${1:-7777}"
+exec npx tsx "/home/rick/ai/agent-memory/audit-module/audit-viewer.ts" "$PORT"
+`;
+
+  writeFileSync(launcherPath, launcherContent, { mode: 0o755 });
+  return launcherPath;
+}
+
+/**
  * 安装项目级 skill（软链到 .pi/skills/）
  *
  * pi 在项目级扫描 .pi/skills/ 目录（不是顶层 skills/）
@@ -339,6 +360,12 @@ function main() {
     log("⊝", `APPEND_SYSTEM.md 已存在，跳过`);
   }
 
+  // 5.6 安装 viewer 启动脚本到项目级
+  log("🚀", "安装 audit-viewer 启动脚本...");
+  const launcher = installViewerLauncher(projectRoot);
+  log("✓", `${launcher}`);
+  log("", `  在项目目录下运行: ${launcher} [port]`)
+
   // 6. 写初始化标记
   writeFileSync(
     join(agentMemoryDir, ".initialized"),
@@ -361,6 +388,7 @@ function main() {
     ["settings.json", existsSync(join(projectRoot, ".pi", "settings.json"))],
     ["structured-docs skill", existsSync(join(projectRoot, ".pi", "skills", "structured-docs"))],
     ["APPEND_SYSTEM.md", existsSync(join(projectRoot, ".pi", "APPEND_SYSTEM.md"))],
+    ["audit-viewer 启动脚本", existsSync(join(projectRoot, "tools", "agent-memory", "bin", "audit-viewer.sh"))],
   ];
 
   for (const [name, ok] of checks) {
@@ -369,9 +397,10 @@ function main() {
 
   console.log("\n✅ 初始化完成！\n");
   console.log("下一步：");
-  console.log(`  1. 在 ${projectRoot} 启动 pi`);
+  console.log(`  1. 在 ${projectRoot} 启动 pi：pi -a`);
   console.log(`  2. 执行 /reload 加载扩展`);
-  console.log(`  3. 发送消息，审计日志会自动写入\n`);
+  console.log(`  3. 发送消息，审计日志会自动写入`);
+  console.log(`  4. 实时查看审计：tools/agent-memory/bin/audit-viewer.sh [端口]\n`);
 }
 
 main();
