@@ -149,12 +149,12 @@
   async function loadStats() {
     try {
       const s = await api('/api/stats');
-      document.getElementById('stats').innerHTML = \`
-        <div><span class="label">文件数：</span><span class="value">\${s.fileCount}</span></div>
-        <div><span class="label">Turn 总数：</span><span class="value">\${s.turnCount}</span></div>
-        <div><span class="label">项目数：</span><span class="value">\${s.projectCount}</span></div>
-        <div><span class="label">最近活跃：</span><span class="value">\${s.lastActive ?? '-'}</span></div>
-      \`;
+      document.getElementById('stats').innerHTML = `
+        <div><span class="label">文件数：</span><span class="value">${s.fileCount}</span></div>
+        <div><span class="label">Turn 总数：</span><span class="value">${s.turnCount}</span></div>
+        <div><span class="label">项目数：</span><span class="value">${s.projectCount}</span></div>
+        <div><span class="label">最近活跃：</span><span class="value">${s.lastActive ?? '-'}</span></div>
+      `;
     } catch (err) {
       document.getElementById('stats').innerHTML = '<div style="color:#f66">❌ ' + err.message + '</div>';
     }
@@ -168,14 +168,14 @@
         container.innerHTML = '<div class="empty">暂无审计文件</div>';
         return;
       }
-      container.innerHTML = files.map(f => \`
-        <div class="file-item \${currentSession === f.sessionId ? 'active' : ''}"
-             onclick="selectSession('\${f.sessionId}')">
-          <div class="date">📅 \${f.date} \${f.project ? '· ' + f.project : ''}</div>
-          <div class="sid">\${f.sessionId.slice(0, 8)}...</div>
-          <div class="turns">\${f.turnCount} turns</div>
+      container.innerHTML = files.map(f => `
+        <div class="file-item ${currentSession === f.sessionId ? 'active' : ''}"
+             onclick="selectSession('${f.sessionId}')">
+          <div class="date">📅 ${f.date} ${f.project ? '· ' + f.project : ''}</div>
+          <div class="sid">${f.sessionId.slice(0, 8)}...</div>
+          <div class="turns">${f.turnCount} turns</div>
         </div>
-      \`).join('');
+      `).join('');
     } catch (err) {
       document.getElementById('file-list').innerHTML = '<div style="color:#f66">❌ ' + err.message + '</div>';
     }
@@ -186,7 +186,7 @@
     currentQuery = "";
     document.getElementById('search-input').value = "";
     await loadFileList();
-    const turns = await api(\`/api/turns?session=\${sid}\`);
+    const turns = await api(`/api/turns?session=${sid}`);
     renderTurns(turns, null);
   }
 
@@ -197,7 +197,7 @@
       else document.getElementById('main-content').innerHTML = '<div class="empty">选择左侧的会话文件查看 turn 列表，或使用搜索</div>';
       return;
     }
-    const results = await api(\`/api/search?q=\${encodeURIComponent(currentQuery)}\`);
+    const results = await api(`/api/search?q=${encodeURIComponent(currentQuery)}`);
     renderTurns(results, currentQuery);
   }
 
@@ -211,20 +211,20 @@
       let content = (t.userContent ?? '') + '\\n\\n' + (t.assistantContent ?? '');
       if (highlight) {
         // 简单的关键词高亮（< 50 字符走 LIKE 分支不需要高亮，>3 字符的用 <mark>）
-        const re = new RegExp('(' + highlight.replace(/[.*+?^\${}()|[\\]\\\\]/g, '\\\\$&') + ')', 'gi');
+        const re = new RegExp('(' + highlight.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + ')', 'gi');
         content = content.replace(re, '<span class="highlight">$1</span>');
       }
-      return \`
+      return `
         <div class="turn">
           <div class="turn-header">
-            Turn \${t.turnIndex} · \${t.timestamp} · session \${(t.sessionId ?? '').slice(0, 8)}
+            Turn ${t.turnIndex} · ${t.timestamp} · session ${(t.sessionId ?? '').slice(0, 8)}
           </div>
           <div class="turn-content">
-            <span class="role user">👤 User</span>\${escapeHtml(t.userContent ?? '')}
-            <span class="role agent">🤖 Agent</span>\${escapeHtml(t.assistantContent ?? '')}
+            <span class="role user">👤 User</span>${escapeHtml(t.userContent ?? '')}
+            <span class="role agent">🤖 Agent</span>${escapeHtml(t.assistantContent ?? '')}
           </div>
         </div>
-      \`;
+      `;
     }).join('');
   }
 
@@ -234,7 +234,7 @@
 
   async function rebuildIndex() {
     const r = await api('/api/rebuild', { method: 'POST' });
-    alert(\`重建完成，处理 \${r.count} 个文件\`);
+    alert(`重建完成，处理 ${r.count} 个文件`);
     await loadAll();
   }
 
