@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Temp files
+_tmp/
+*.tmp
+~$*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Agent internal
+.workbuddy/
