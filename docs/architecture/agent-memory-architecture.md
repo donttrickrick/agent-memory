@@ -54,14 +54,17 @@ fact 回答"是什么"，episode 回答"怎么做过"。两者互补。
 |---------|------|
 | `before_agent_start` | 检索相关记忆 + 注入到下一轮 context |
 | `turn_end` | 提取本轮的 fact / episode / entity / relation 候选 |
-| `message_end` | 追加对话原文到审计日志（user 和 assistant 消息分别处理） |
+| `message_end` | 暂存 user + 累积最终 assistant text（stopReason="stop"） |
+| `agent_end` | 写入完整 audit turn（user + 最终 assistant text） |
 | `agent_settled` | 合并候选 + 最终化 + 跨轮次 episode 收敛 |
 
 事件驱动的关键原则：
 - **注入先于生成** — `before_agent_start` 让下一轮回复一开始就带着相关记忆
 - **提取跟随产出** — `turn_end` 在本轮完整产出后做提取，避免半成品
-- **审计逐条追加** — `message_end` 单条追加，不等待批量
+- **审计积累后写** — `message_end` 只暂存和累积文本，`agent_end` 才写完整 turn（避免 assistant 在调工具时写入空 turn）
 - **最终化延迟到停** — `agent_settled` 合并相邻轮次的候选为完整 episode
+
+**为什么不直接在 `message_end` 写审计**：assistant 在调工具时会发多条 message（带 toolCall，无 text），最后一条才带 text（`stopReason="stop"`）。在每条 `message_end` 都写会导致工具调用期间写入空 turn。用 `agent_end` 保证完整。
 
 ## 检索链路
 
@@ -123,3 +126,4 @@ Step 3: 组装注入
 
 - 2026-07-28：初版架构文档
 - 2026-07-29：审计修订 — 删除跨平台 adapter（项目不需要）、调整 Hook 事件映射（before_agent_start 注入 / turn_end 提取候选 / message_end 审计 append / agent_settled 合并候选）、向量召回优先（GraphRAG 可选）、Episode 节点连接本轮实体、阈值与提示对齐；重构为架构 + 技术选型双文档结构
+- 2026-07-30：阶段 1-2 落地 + 修订 — Hook 事件映射调整为 `message_end` 暂存 + `agent_end` 写入完整 audit turn（避免 assistant 调工具时写入空 turn）；实现审计日志全链路（Markdown 真相层 + SQLite FTS5 索引 + 项目级数据布局 + 一键 init + 实时 HTML viewer）
