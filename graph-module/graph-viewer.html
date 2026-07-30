@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Knowledge Graph Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+      background: #0f1419;
+      color: #e1e4e8;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .app { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+    header {
+      background: #1a1f2e;
+      padding: 12px 20px;
+      border-bottom: 1px solid #2d3548;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 16px; color: #58a6ff; }
+    header .actions { display: flex; gap: 8px; }
+    button {
+      background: #21262d;
+      color: #e1e4e8;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover { background: #30363d; }
+    button.primary { background: #1f6feb; border-color: #1f6feb; }
+    button.primary:hover { background: #388bfd; }
+
+    .main { display: grid; grid-template-columns: 280px 1fr 320px; overflow: hidden; }
+    .sidebar {
+      background: #161b22;
+      border-right: 1px solid #2d3548;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .center {
+      background: #0d1117;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .right {
+      background: #161b22;
+      border-left: 1px solid #2d3548;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: #161b22;
+      border: 1px solid #2d3548;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .stat-card .label { color: #8b949e; font-size: 11px; text-transform: uppercase; }
+    .stat-card .value { color: #58a6ff; font-size: 24px; font-weight: 600; margin-top: 4px; }
+
+    .search-box {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #e1e4e8;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .search-box:focus { outline: none; border-color: #58a6ff; }
+
+    .type-group {
+      margin-bottom: 12px;
+    }
+    .type-group-header {
+      font-weight: 600;
+      color: #8b949e;
+      cursor: pointer;
+      padding: 4px 0;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .type-group-header:hover { color: #e1e4e8; }
+    .type-group-header .count { color: #58a6ff; }
+    .type-group-list {
+      list-style: none;
+      margin-top: 4px;
+    }
+    .entity-item {
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .entity-item:hover { background: #21262d; }
+    .entity-item.active { background: #1f6feb; color: white; }
+    .entity-item .badge { font-size: 10px; color: #8b949e; }
+    .entity-item.active .badge { color: rgba(255,255,255,0.7); }
+
+    .empty { color: #8b949e; padding: 20px; text-align: center; font-style: italic; }
+    .error { color: #f85149; padding: 12px; background: #2d1416; border-radius: 6px; }
+
+    .detail h2 { color: #58a6ff; font-size: 18px; margin-bottom: 8px; }
+    .detail .meta { color: #8b949e; font-size: 12px; margin-bottom: 16px; }
+    .detail .meta span { margin-right: 16px; }
+    .detail .meta .badge {
+      background: #21262d;
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #e1e4e8;
+    }
+    .detail section {
+      margin-bottom: 24px;
+    }
+    .detail h3 {
+      color: #f0883e;
+      font-size: 14px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #2d3548;
+      padding-bottom: 4px;
+    }
+    .detail ul { list-style: none; }
+    .detail li {
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .detail li:hover { background: #21262d; }
+
+    .relation-item {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 13px;
+    }
+    .relation-item .arrow { color: #8b949e; }
+    .relation-item .type {
+      background: #1f3a5c;
+      color: #58a6ff;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+    }
+    .relation-item .name { color: #e1e4e8; }
+    .relation-item .name:hover { color: #58a6ff; text-decoration: underline; }
+
+    .search-result {
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .search-result:hover { background: #21262d; }
+    .search-result .meta { color: #8b949e; font-size: 11px; }
+
+    .refresh-status {
+      font-size: 11px;
+      color: #8b949e;
+      margin-left: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🧠 Knowledge Graph Viewer</h1>
+    <div class="actions">
+      <button onclick="rebuildGraph()">🔨 重建</button>
+      <button onclick="loadAll()">↻ 刷新</button>
+      <button class="primary" onclick="window.open('/', '_self')">🏠</button>
+      <span class="refresh-status" id="refresh-status"></span>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="sidebar">
+      <h3 style="font-size: 12px; color: #8b949e; margin-bottom: 8px;">实体类型</h3>
+      <div id="type-list"></div>
+    </aside>
+
+    <main class="center">
+      <div class="stats-bar" id="stats"></div>
+      <div class="detail" id="detail">
+        <div class="empty">从左侧选择实体查看详情</div>
+      </div>
+    </main>
+
+    <aside class="right">
+      <h3 style="font-size: 12px; color: #8b949e; margin-bottom: 8px;">🔍 搜索</h3>
+      <input type="text" class="search-box" placeholder="实体名..." id="search-input" oninput="handleSearch(this.value)">
+      <div id="search-results"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  let currentEntity = null;
+
+  async function api(path) {
+    try {
+      const r = await fetch(path);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } catch (err) {
+      throw new Error("API " + path + " 失败: " + err.message + " （server 是否运行？）");
+    }
+  }
+
+  async function loadStats() {
+    try {
+      const s = await api("/api/stats");
+      document.getElementById("stats").innerHTML = `
+        <div class="stat-card">
+          <div class="label">实体</div>
+          <div class="value">${s.entityCount}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">关系</div>
+          <div class="value">${s.relationCount}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">连通分量</div>
+          <div class="value">${s.connectedComponents}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">密度</div>
+          <div class="value">${(s.density * 100).toFixed(2)}%</div>
+        </div>
+      `;
+    } catch (err) {
+      document.getElementById("stats").innerHTML = '<div class="error">❌ ' + err.message + '</div>';
+    }
+  }
+
+  async function loadTypes() {
+    try {
+      const t = await api("/api/types");
+      const el = document.getElementById("type-list");
+      if ((t.entityTypes || []).length === 0) {
+        el.innerHTML = '<div class="empty">暂无实体</div>';
+        return;
+      }
+      el.innerHTML = t.entityTypes.map(et => `
+        <div class="type-group">
+          <div class="type-group-header" onclick="toggleType('${et.type}')">
+            <span>${et.type}</span>
+            <span class="count">${et.count}</span>
+          </div>
+          <ul class="type-group-list" id="type-${et.type}" style="display:none"></ul>
+        </div>
+      `).join("");
+
+      // 关系类型分布
+      const relInfo = t.relationTypes
+        .map(r => `<span class="badge" style="background:#1f3a5c;color:#58a6ff;padding:2px 8px;border-radius:4px;margin-right:4px;font-size:11px">${r.type}: ${r.count}</span>`)
+        .join("");
+      el.innerHTML += `
+        <div style="margin-top: 16px; font-size: 11px; color: #8b949e;">
+          <div style="margin-bottom: 4px;">关系类型：</div>
+          ${relInfo}
+        </div>
+      `;
+    } catch (err) {
+      document.getElementById("type-list").innerHTML = '<div class="error">❌ ' + err.message + '</div>';
+    }
+  }
+
+  async function toggleType(type) {
+    const list = document.getElementById(`type-${type}`);
+    if (!list) return;
+    if (list.style.display === "none") {
+      list.style.display = "block";
+      const entities = await api(`/api/entities?type=${encodeURIComponent(type)}&limit=100`);
+      list.innerHTML = entities.map(e => `
+        <li class="entity-item ${currentEntity && currentEntity.id === e.id ? 'active' : ''}"
+            onclick="selectEntity(${e.id})">
+          <span>${e.name}</span>
+          <span class="badge">#${e.id}</span>
+        </li>
+      `).join("");
+    } else {
+      list.style.display = "none";
+    }
+  }
+
+  async function selectEntity(id) {
+    try {
+      const data = await api(`/api/entity/${id}`);
+      currentEntity = data.entity;
+      renderEntity(data.entity, data.relations);
+      // 加载邻居
+      const neighbors = await api(`/api/neighbors/${id}?depth=2`);
+      renderNeighbors(neighbors, id);
+    } catch (err) {
+      document.getElementById("detail").innerHTML = '<div class="error">❌ ' + err.message + '</div>';
+    }
+  }
+
+  function renderEntity(entity, relations) {
+    const el = document.getElementById("detail");
+    el.innerHTML = `
+      <h2>${entity.name}</h2>
+      <div class="meta">
+        <span>类型: <span class="badge">${entity.type}</span></span>
+        <span>ID: <span class="badge">#${entity.id}</span></span>
+        <span>来源: ${entity.source_session.slice(0, 8)}</span>
+        ${entity.aliases && entity.aliases.length > 0 ? `<span>别名: ${entity.aliases.join(", ")}</span>` : ""}
+      </div>
+      <section>
+        <h3>📌 关系（${relations.length}）</h3>
+        <ul>
+          ${relations.slice(0, 50).map(r => `
+            <li class="relation-item">
+              <span class="name" onclick="selectEntity(${r.from_id})">${r.from_name}</span>
+              <span class="arrow">→</span>
+              <span class="type">${r.type}</span>
+              <span class="arrow">→</span>
+              <span class="name" onclick="selectEntity(${r.to_id})">${r.to_name}</span>
+              <span class="badge">w=${r.weight}</span>
+            </li>
+          `).join("")}
+        </ul>
+      </section>
+    `;
+  }
+
+  function renderNeighbors(neighbors, centerId) {
+    const el = document.getElementById("detail");
+    const grouped = {};
+    for (const n of neighbors) {
+      const k = n.hops;
+      if (!grouped[k]) grouped[k] = [];
+      grouped[k].push(n);
+    }
+
+    let html = `<section><h3>🔗 邻居（${neighbors.length}）</h3>`;
+    for (const [hops, list] of Object.entries(grouped).sort(([a], [b]) => Number(a) - Number(b))) {
+      html += `<h4 style="color:#8b949e;font-size:12px;margin-top:8px">${hops} 跳（${list.length}）</h4>`;
+      html += "<ul>";
+      for (const n of list.slice(0, 30)) {
+        html += `
+          <li class="relation-item">
+            <span class="name" onclick="selectEntity(${n.id})">${n.name}</span>
+            <span class="badge">${n.type}</span>
+            <span class="badge">via ${n.via_relation.join(", ")}</span>
+          </li>
+        `;
+      }
+      if (list.length > 30) html += `<li class="empty">...还有 ${list.length - 30} 个</li>`;
+      html += "</ul>";
+    }
+    html += "</section>";
+    el.innerHTML += html;
+  }
+
+  async function handleSearch(q) {
+    q = q.trim();
+    if (!q) {
+      document.getElementById("search-results").innerHTML = "";
+      return;
+    }
+    try {
+      const results = await api(`/api/search?q=${encodeURIComponent(q)}`);
+      document.getElementById("search-results").innerHTML = results.length === 0
+        ? '<div class="empty">未找到</div>'
+        : results.map(e => `
+          <div class="search-result" onclick="selectEntity(${e.id})">
+            <div>${e.name}</div>
+            <div class="meta">${e.type} · #${e.id}</div>
+          </div>
+        `).join("");
+    } catch (err) {
+      document.getElementById("search-results").innerHTML = '<div class="error">❌ ' + err.message + '</div>';
+    }
+  }
+
+  async function rebuildGraph() {
+    if (!confirm("确定重建知识图谱？将从审计文件全量提取。")) return;
+    try {
+      const r = await fetch("/api/rebuild", { method: "POST" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const data = await r.json();
+      alert(`重建完成，处理 ${data.count} 个文件`);
+      await loadAll();
+    } catch (err) {
+      alert("重建失败: " + err.message);
+    }
+  }
+
+  async function loadAll() {
+    await loadStats();
+    await loadTypes();
+    if (currentEntity) {
+      await selectEntity(currentEntity.id);
+    }
+    document.getElementById("refresh-status").textContent = "实时刷新中 · " + new Date().toLocaleTimeString();
+  }
+
+  // 实时轮询
+  setInterval(loadAll, 5000);
+  loadAll();
+</script>
+</body>
+</html>
