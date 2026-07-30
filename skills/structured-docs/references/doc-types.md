@@ -57,7 +57,7 @@
 
 | 属性 | 值 |
 |------|------|
-| 路径模式 | `{project}/skills/<name>/SKILL.md` 或全局 `skills/<name>/SKILL.md` |
+| 路径模式 | `{user}/.pi/skills/<name>/SKILL.md`（全局）或 `{project}/skills/<name>/SKILL.md`（项目级） |
 | 性质 | 可复用的行为程序 — 整合操作流程 + 知识 + 可选脚本 |
 | 生命周期 | 长期；随业务规则变化更新 |
 

@@ -11,11 +11,14 @@ description: |
 ## 全局目录结构
 
 ```
-{user}/                              ← L1 分区：用户工作空间
+{user}/                              ← L1 分区：用户工作空间（git 仓库）
 ├── tools/                           ← 全局工具（agent-memory 等）
 │   └── agent-memory/
 │       └── audit/                   ← 对话审计日志（全量 markdown）
-├── skills/                          ← 全局 skill
+├── .pi/                             ← pi agent 项目级配置
+│   ├── extensions/                  ← 扩展脚本
+│   ├── skills/                      ← skill（全局+项目级）
+│   └── settings.json
 ├── docs/                            ← 全局工具/skill 自己的架构+产品文档（例外，见下方说明）
 │   ├── architecture/
 │   └── product/
@@ -29,7 +32,6 @@ description: |
 │       ├── specs/                   ← 任务规约（TSDD 格式）
 │       ├── worklogs/                ← 工作日志（按天）
 │       ├── scripts/                 ← 工具脚本
-│       ├── skills/                  ← 项目级 skill
 │       └── docs/
 │           ├── architecture/        ← 系统设计参考
 │           └── product/             ← 产品交付物
@@ -42,6 +44,13 @@ description: |
 
 ---
 
+
+## 重要约束
+
+- **`{user}` 本身是 git 仓库** — 记忆系统、文档、配置都纳入版本控制（git commit 触发图谱化）
+- **skill 路径：`{user}/.pi/skills/`** — 全局 skill 和各项目级 skill 都在这里（按 pi 约定）
+- **对话审计：`{user}/tools/agent-memory/audit/`** — 由 agent 自动写，不由 hook 反查
+
 ## 文件夹命名规范
 
 | 类型 | 命名 | 规则 |
@@ -53,7 +62,7 @@ description: |
 
 | 层级 | 语义 | 示例 |
 |------|------|------|
-| L1 `{user}` | 用户工作空间 | `{rick.yang}` |
+| L1 `{user}` | 用户工作空间（git 仓库） | `{rick.yang}` |
 | L2 `{category}` | 技术领域 / 产品线 | `{nocobase}`, `{platform}` |
 | L3 `{project}` | 具体项目 | `{itr-warroom}`, `{it-nemo-mcp}` |
 
@@ -67,7 +76,7 @@ description: |
 | worklogs | 日常运维执行记录 | `{project}/worklogs/YYYYMMDD/` | 1 年 |
 | architecture | 系统设计、集成关系、数据模型 | `{project}/docs/architecture/` | 长期（追加更新） |
 | product | 面向用户的交付物（手册、落地页、进度表等） | `{project}/docs/product/` | 长期 |
-| skills | 可复用的行为程序 | `{project}/skills/<name>/SKILL.md` | 长期 |
+| skills | 可复用的行为程序 | `{user}/.pi/skills/<name>/SKILL.md` 或 `{project}/skills/<name>/SKILL.md` | 长期 |
 | scripts | 自动化脚本（查询、导出、修复） | `{project}/scripts/` | 混合 |
 | _tmp | 暂存（拿不定归属、待分类） | `{user}/_tmp/` 或 `{project}/_tmp/` | 短期（定期清理） |
 
